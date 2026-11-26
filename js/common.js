@@ -147,11 +147,27 @@ export function showToast(message, variant = 'success') {
   window.bootstrap.Toast.getOrCreateInstance(toast).show();
 }
 
+// 取得可以顯示給使用者的錯誤訊息；非 Airtable 錯誤不顯示原始內容，改輸出到 console
+export function errorMessage(error) {
+  if (error instanceof AirtableError) return error.message;
+  console.error(error);
+  return '發生未預期的錯誤，請稍後再試';
+}
+
+// 是否為 Token 無效或權限不足的錯誤
+export function isAuthError(error) {
+  return error instanceof AirtableError && error.kind === 'auth';
+}
+
+// 清除頁面上方的錯誤
+export function clearError() {
+  document.getElementById('page-alert')?.replaceChildren();
+}
+
 // 在頁面上方顯示錯誤；Token 錯誤時附上前往設定頁的連結
 export function showError(error) {
   const container = document.getElementById('page-alert');
-  const message = error instanceof AirtableError ? error.message : '發生未預期的錯誤，請稍後再試';
-  if (!(error instanceof AirtableError)) console.error(error);
+  const message = errorMessage(error);
   if (!container) {
     showToast(message, 'danger');
     return;
@@ -161,7 +177,7 @@ export function showError(error) {
   alert.className = 'alert alert-danger';
   alert.setAttribute('role', 'alert');
   alert.append(document.createTextNode(message));
-  if (error instanceof AirtableError && error.kind === 'auth') {
+  if (isAuthError(error)) {
     alert.append(document.createTextNode('，'));
     const link = document.createElement('a');
     link.href = './settings.html';
@@ -170,6 +186,21 @@ export function showError(error) {
     alert.append(link);
   }
   container.replaceChildren(alert);
+}
+
+// 取得瀏覽器所在時區的今天日期（YYYY-MM-DD）
+export function todayString() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// 在欄位下方顯示錯誤訊息；錯誤元素的 id 為「欄位 id-error」，message 為空字串時清除錯誤
+export function setFieldError(input, message) {
+  const errorElement = document.getElementById(`${input.id}-error`);
+  if (errorElement) errorElement.textContent = message;
+  input.classList.toggle('is-invalid', message !== '');
 }
 
 // 顯示或隱藏讀取中的 spinner

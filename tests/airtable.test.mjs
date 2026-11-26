@@ -86,6 +86,73 @@ test('listCategories 請 Airtable 依 SortOrder 由小到大排序', async () =>
   assert.equal(params.get('sort[0][direction]'), 'asc');
 });
 
+test('createEntry 以 POST 新增一筆收支紀錄，Category 只送一個分類 ID，且不使用 typecast', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        records: [
+          {
+            id: 'recNEW',
+            createdTime: '2026-11-26T06:00:00.000Z',
+            fields: {
+              Date: '2026-11-26', Type: 'Expense', Amount: 150, Category: ['recFood'],
+              PaymentMethod: '現金', Note: '午餐', CreatedAt: '2026-11-26T06:00:00.000Z',
+            },
+          },
+        ],
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const created = await airtable.createEntry({
+    date: '2026-11-26', type: 'Expense', amount: 150, categoryId: 'recFood', paymentMethod: '現金', note: '午餐',
+  });
+
+  const call = fetch.calls[0];
+  assert.equal(call.url, `https://api.airtable.com/v0/${BASE_ID}/Entries`);
+  assert.equal(call.options.method, 'POST');
+  assert.equal(call.options.headers['Content-Type'], 'application/json');
+  assert.equal(call.options.headers.Authorization, `Bearer ${TOKEN}`);
+  assert.deepEqual(JSON.parse(call.options.body), {
+    records: [
+      { fields: { Date: '2026-11-26', Type: 'Expense', Amount: 150, Category: ['recFood'], PaymentMethod: '現金', Note: '午餐' } },
+    ],
+  });
+  assert.deepEqual(created, {
+    id: 'recNEW', date: '2026-11-26', type: 'Expense', amount: 150, categoryId: 'recFood',
+    paymentMethod: '現金', note: '午餐', createdAt: '2026-11-26T06:00:00.000Z',
+  });
+});
+
+test('createEntry 新增收入時不送 PaymentMethod，備註空白時不送 Note', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        records: [
+          {
+            id: 'recINC', createdTime: '2026-11-26T07:00:00.000Z',
+            fields: { Date: '2026-11-05', Type: 'Income', Amount: 50000, Category: ['recSalary'], CreatedAt: '2026-11-26T07:00:00.000Z' },
+          },
+        ],
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const created = await airtable.createEntry({
+    date: '2026-11-05', type: 'Income', amount: 50000, categoryId: 'recSalary', paymentMethod: '現金', note: '',
+  });
+
+  assert.deepEqual(JSON.parse(fetch.calls[0].options.body).records[0].fields, {
+    Date: '2026-11-05', Type: 'Income', Amount: 50000, Category: ['recSalary'],
+  });
+  assert.equal(created.paymentMethod, null);
+  assert.equal(created.note, '');
+});
+
 test('429 時拋出「太頻繁」錯誤', async () => {
   const fetch = fakeFetch([{ status: 429, body: { errors: [{ message: 'rate limited' }] } }]);
   const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });

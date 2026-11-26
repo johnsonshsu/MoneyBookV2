@@ -32,15 +32,19 @@ async function readErrorBody(response) {
 
 // 建立 Airtable 存取物件
 export function createAirtable({ token, baseId, fetch, logger = console }) {
-  // 送出請求並解析 JSON
-  async function request(path, params = new URLSearchParams()) {
-    const query = params.toString();
+  // 送出請求並解析 JSON；body 會轉成 JSON 送出
+  async function request(path, { params, method = 'GET', body } = {}) {
+    const query = params ? params.toString() : '';
     const url = `${API_ROOT}/${baseId}/${path}${query ? `?${query}` : ''}`;
+    const headers = { Authorization: `Bearer ${token}` };
+    const options = { method, headers };
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
     let response;
     try {
-      response = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      response = await fetch(url, options);
     } catch {
       throw new AirtableError('network', '無法連線到 Airtable，請檢查網路');
     }
@@ -58,13 +62,13 @@ export function createAirtable({ token, baseId, fetch, logger = console }) {
   }
 
   // 讀取資料表的所有記錄：回應帶 offset 時繼續讀取，直到沒有 offset
-  async function listAll(table, params = new URLSearchParams()) {
+  async function listAll(table, params) {
     const records = [];
     let offset;
     do {
       const pageParams = new URLSearchParams(params);
       if (offset) pageParams.set('offset', offset);
-      const body = await request(table, pageParams);
+      const body = await request(table, { params: pageParams });
       records.push(...body.records);
       offset = body.offset;
     } while (offset);
@@ -80,7 +84,45 @@ export function createAirtable({ token, baseId, fetch, logger = console }) {
     return records.map(toCategory);
   }
 
-  return { listCategories };
+  // 新增一筆收支紀錄，回傳 Airtable 建立後的收支紀錄
+  async function createEntry(entry) {
+    const body = await request('Entries', {
+      method: 'POST',
+      body: { records: [{ fields: toEntryFields(entry) }] },
+    });
+    return toEntry(body.records[0]);
+  }
+
+  return { listCategories, createEntry };
+}
+
+// 收支紀錄領域物件轉為 Airtable 欄位；Category 只送一個分類 ID，空的選填欄位不送
+// 付款方式只用於支出，收入一律不送
+function toEntryFields(entry) {
+  const fields = {
+    Date: entry.date,
+    Type: entry.type,
+    Amount: entry.amount,
+    Category: [entry.categoryId],
+  };
+  if (entry.paymentMethod && entry.type === 'Expense') fields.PaymentMethod = entry.paymentMethod;
+  if (entry.note) fields.Note = entry.note;
+  return fields;
+}
+
+// Airtable 記錄轉為收支紀錄領域物件；Category 只取第一個分類
+function toEntry(record) {
+  const fields = record.fields;
+  return {
+    id: record.id,
+    date: fields.Date ?? '',
+    type: fields.Type,
+    amount: fields.Amount ?? 0,
+    categoryId: fields.Category?.[0] ?? '',
+    paymentMethod: fields.PaymentMethod ?? null,
+    note: fields.Note ?? '',
+    createdAt: fields.CreatedAt ?? record.createdTime,
+  };
 }
 
 // Airtable 記錄轉為分類領域物件

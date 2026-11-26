@@ -12,7 +12,44 @@
   <main class="container">
     <h1 class="h4 mb-3">記一筆</h1>
     <div id="page-alert"></div>
-    <div id="page-content"></div>
+    <div id="loading"></div>
+    <form id="entry-form" class="card card-body d-none" novalidate>
+      <div class="mb-3">
+        <span class="form-label d-block">類型</span>
+        <div class="btn-group w-100" role="group" aria-label="類型">
+          <input type="radio" class="btn-check" name="type" id="type-expense" value="Expense" autocomplete="off">
+          <label class="btn btn-outline-danger" for="type-expense">支出</label>
+          <input type="radio" class="btn-check" name="type" id="type-income" value="Income" autocomplete="off">
+          <label class="btn btn-outline-success" for="type-income">收入</label>
+        </div>
+        <div class="invalid-feedback d-block d-none" id="type-error"></div>
+      </div>
+      <div class="mb-3">
+        <label for="date" class="form-label">發生日期</label>
+        <input type="date" class="form-control" id="date" required>
+        <div class="invalid-feedback" id="date-error"></div>
+      </div>
+      <div class="mb-3">
+        <label for="category" class="form-label">分類</label>
+        <select class="form-select" id="category" required></select>
+        <div class="invalid-feedback" id="category-error"></div>
+      </div>
+      <div class="mb-3">
+        <label for="amount" class="form-label">金額（新台幣）</label>
+        <input type="text" class="form-control" id="amount" inputmode="numeric" autocomplete="off" placeholder="例如 150" required>
+        <div class="invalid-feedback" id="amount-error"></div>
+      </div>
+      <div class="mb-3" id="payment-method-group">
+        <label for="payment-method" class="form-label">付款方式（選填）</label>
+        <select class="form-select" id="payment-method"></select>
+        <div class="invalid-feedback" id="payment-method-error"></div>
+      </div>
+      <div class="mb-3">
+        <label for="note" class="form-label">備註（選填）</label>
+        <textarea class="form-control" id="note" rows="2"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary w-100" id="save-button">儲存</button>
+    </form>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script type="module" src="./js/entry.js"></script>
