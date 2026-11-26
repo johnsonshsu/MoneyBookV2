@@ -24,3 +24,17 @@
 - 讀取、新增、修改、刪除 Airtable 的資料：閱讀 `docs/Airtable.md`
 - 部署到 GitHub Pages 或 Netlify：閱讀 `docs/DEPLOY.md`
 
+## Agent skills
+
+### Issue tracker
+
+Issue 記錄在 GitHub Issues（johnsonshsu/MoneyBookV2），以 `gh` CLI 操作。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+使用預設五個標籤：needs-triage、needs-info、ready-for-agent、ready-for-human、wontfix。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+single-context：根目錄一份 `GLOSSARY.md` 與 `docs/adr/`（需要時才建立）。See `docs/agents/domain.md`.
+
