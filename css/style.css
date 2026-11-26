@@ -1,0 +1,6 @@
+/* 共用樣式：以 Bootstrap 為主，只放少量補充 */
+
+/* 底部留白，避免 Toast 遮住最後一行內容 */
+main {
+  padding-bottom: 4rem;
+}

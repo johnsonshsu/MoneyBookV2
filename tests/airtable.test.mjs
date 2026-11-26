@@ -1,0 +1,178 @@
+// Airtable 存取模組的測試：以假的 fetch 驗證對外行為
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createAirtable, AirtableError } from '../js/airtable.js';
+
+// 測試用假值：刻意不以 pat／app 開頭，避免被部署前的 Token 搜尋誤判
+const TOKEN = 'fake-token-for-tests-only';
+const BASE_ID = 'fake-base-id';
+
+// 建立假的 fetch：依序回傳指定的回應，並記錄每次請求
+function fakeFetch(responses) {
+  const calls = [];
+  const fn = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    const next = responses.shift();
+    if (!next) throw new Error('沒有更多預設回應');
+    return {
+      ok: next.status >= 200 && next.status < 300,
+      status: next.status,
+      json: async () => next.body,
+    };
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+test('listCategories 以 Token 呼叫 Categories 表，並回傳分類領域物件', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        records: [
+          { id: 'recA', fields: { Name: '餐飲', Type: 'Expense', SortOrder: 1, IsActive: true } },
+          { id: 'recB', fields: { Name: '薪資', Type: 'Income', SortOrder: 1 } },
+        ],
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const categories = await airtable.listCategories();
+
+  assert.deepEqual(categories, [
+    { id: 'recA', name: '餐飲', type: 'Expense', sortOrder: 1, isActive: true },
+    { id: 'recB', name: '薪資', type: 'Income', sortOrder: 1, isActive: false },
+  ]);
+  assert.equal(fetch.calls.length, 1);
+  assert.ok(fetch.calls[0].url.startsWith(`https://api.airtable.com/v0/${BASE_ID}/Categories`));
+  assert.equal(fetch.calls[0].options.headers.Authorization, `Bearer ${TOKEN}`);
+});
+
+test('listCategories 回應帶 offset 時繼續讀取，並合併所有分頁', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        records: [{ id: 'recA', fields: { Name: '餐飲', Type: 'Expense', SortOrder: 1, IsActive: true } }],
+        offset: 'itrPAGE2',
+      },
+    },
+    {
+      status: 200,
+      body: {
+        records: [{ id: 'recB', fields: { Name: '交通', Type: 'Expense', SortOrder: 2, IsActive: true } }],
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const categories = await airtable.listCategories();
+
+  assert.deepEqual(categories.map((c) => c.id), ['recA', 'recB']);
+  assert.equal(fetch.calls.length, 2);
+  assert.equal(new URL(fetch.calls[0].url).searchParams.get('offset'), null);
+  assert.equal(new URL(fetch.calls[1].url).searchParams.get('offset'), 'itrPAGE2');
+});
+
+test('listCategories 請 Airtable 依 SortOrder 由小到大排序', async () => {
+  const fetch = fakeFetch([{ status: 200, body: { records: [] } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await airtable.listCategories();
+
+  const params = new URL(fetch.calls[0].url).searchParams;
+  assert.equal(params.get('sort[0][field]'), 'SortOrder');
+  assert.equal(params.get('sort[0][direction]'), 'asc');
+});
+
+test('429 時拋出「太頻繁」錯誤', async () => {
+  const fetch = fakeFetch([{ status: 429, body: { errors: [{ message: 'rate limited' }] } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await assert.rejects(airtable.listCategories(), (error) => {
+    assert.ok(error instanceof AirtableError);
+    assert.equal(error.kind, 'rateLimit');
+    assert.equal(error.message, '操作太頻繁，請 30 秒後再試');
+    return true;
+  });
+});
+
+for (const status of [401, 403]) {
+  test(`${status} 時拋出「Token 無效」錯誤`, async () => {
+    const fetch = fakeFetch([{ status, body: { error: { type: 'AUTHENTICATION_REQUIRED' } } }]);
+    const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+    await assert.rejects(airtable.listCategories(), (error) => {
+      assert.equal(error.kind, 'auth');
+      assert.equal(error.message, 'Token 無效或權限不足');
+      return true;
+    });
+  });
+}
+
+test('422 時拋出「資料格式錯誤」，並把 Airtable 的錯誤訊息輸出到 console', async () => {
+  const fetch = fakeFetch([
+    { status: 422, body: { error: { type: 'INVALID_VALUE_FOR_COLUMN', message: 'Field "Amount" cannot accept the provided value' } } },
+  ]);
+  const logged = [];
+  const logger = { error: (...args) => logged.push(args.join(' ')) };
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch, logger });
+
+  await assert.rejects(airtable.listCategories(), (error) => {
+    assert.equal(error.kind, 'invalid');
+    assert.equal(error.message, '資料格式錯誤，詳細內容請見 console');
+    return true;
+  });
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /Field "Amount" cannot accept the provided value/);
+});
+
+test('其他狀態碼拋出一般錯誤', async () => {
+  const fetch = fakeFetch([{ status: 503, body: {} }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await assert.rejects(airtable.listCategories(), (error) => {
+    assert.equal(error.kind, 'unknown');
+    assert.equal(error.status, 503);
+    return true;
+  });
+});
+
+test('無法連線時拋出「網路」錯誤', async () => {
+  const fetch = async () => {
+    throw new TypeError('Failed to fetch');
+  };
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await assert.rejects(airtable.listCategories(), (error) => {
+    assert.equal(error.kind, 'network');
+    assert.equal(error.message, '無法連線到 Airtable，請檢查網路');
+    return true;
+  });
+});
+
+test('任何錯誤的內容與 console 輸出都不含 Token，即使底層錯誤帶有請求內容', async () => {
+  // 假 fetch 刻意在回應與例外中夾帶請求的 Authorization 標頭，模擬最糟的情況
+  const echoingFetch = (status) => async (url, options) => ({
+    ok: false,
+    status,
+    json: async () => ({ error: { type: 'X', message: `echo ${options.headers.Authorization}` } }),
+  });
+  const throwingFetch = async (url, options) => {
+    throw new TypeError(`Failed to fetch with ${options.headers.Authorization}`);
+  };
+  const cases = [401, 403, 422, 429, 500].map((status) => [status, echoingFetch(status)]);
+  cases.push(['network', throwingFetch]);
+
+  for (const [label, fetch] of cases) {
+    const logged = [];
+    const logger = { error: (...args) => logged.push(args.join(' ')) };
+    const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch, logger });
+
+    const error = await airtable.listCategories().catch((e) => e);
+
+    const exposed = [error.message, JSON.stringify(error), String(error), ...logged].join('\n');
+    assert.ok(!exposed.includes(TOKEN), `${label} 的錯誤洩漏了 Token`);
+  }
+});
