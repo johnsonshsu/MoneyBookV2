@@ -12,7 +12,41 @@
   <main class="container">
     <h1 class="h4 mb-3">首頁</h1>
     <div id="page-alert"></div>
-    <div id="page-content"></div>
+    <div id="loading"></div>
+
+    <div id="home-content" class="d-none">
+      <h2 class="h6 text-body-secondary mb-2" id="month-title">本月</h2>
+      <div class="row g-2 mb-4">
+        <div class="col-12 col-sm-4">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="text-body-secondary small">收入</div>
+              <div class="fs-4 fw-bold text-success" id="income-total"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-4">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="text-body-secondary small">支出</div>
+              <div class="fs-4 fw-bold text-danger" id="expense-total"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-4">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="text-body-secondary small">結餘</div>
+              <div class="fs-4 fw-bold" id="balance-total"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="text-body-secondary mb-4 d-none" id="month-empty">本月尚無收支紀錄</p>
+
+      <h2 class="h6 text-body-secondary mb-2">最近 10 筆收支紀錄</h2>
+      <div class="list-group" id="recent-entries"></div>
+    </div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script type="module" src="./js/index.js"></script>

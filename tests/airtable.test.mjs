@@ -153,6 +153,59 @@ test('createEntry 新增收入時不送 PaymentMethod，備註空白時不送 No
   assert.equal(created.note, '');
 });
 
+test('listEntries 依月份篩選，公式經過編碼，並依發生日期、建立時間由新到舊排序', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        records: [
+          {
+            id: 'recA', createdTime: '2026-11-26T08:00:00.000Z',
+            fields: {
+              Date: '2026-11-26', Type: 'Expense', Amount: 150, Category: ['recFood', 'recExtra'],
+              PaymentMethod: '現金', Note: '午餐', CreatedAt: '2026-11-26T08:00:00.000Z',
+            },
+          },
+        ],
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const entries = await airtable.listEntries({ month: '2026-11' });
+
+  const url = fetch.calls[0].url;
+  assert.ok(url.startsWith(`https://api.airtable.com/v0/${BASE_ID}/Entries?`));
+  // docs/Airtable.md：公式先用 encodeURIComponent 編碼（大括號與空白會被編碼）
+  assert.ok(url.includes(encodeURIComponent("DATETIME_FORMAT({Date}, 'YYYY-MM') = '2026-11'")));
+  assert.ok(!/[{} ]/.test(url), '網址中不可出現未編碼的大括號或空白');
+  const params = new URL(url).searchParams;
+  assert.equal(params.get('filterByFormula'), "DATETIME_FORMAT({Date}, 'YYYY-MM') = '2026-11'");
+  assert.equal(params.get('sort[0][field]'), 'Date');
+  assert.equal(params.get('sort[0][direction]'), 'desc');
+  assert.equal(params.get('sort[1][field]'), 'CreatedAt');
+  assert.equal(params.get('sort[1][direction]'), 'desc');
+  assert.equal(params.get('maxRecords'), null);
+  assert.deepEqual(entries, [
+    {
+      id: 'recA', date: '2026-11-26', type: 'Expense', amount: 150, categoryId: 'recFood',
+      paymentMethod: '現金', note: '午餐', createdAt: '2026-11-26T08:00:00.000Z',
+    },
+  ]);
+});
+
+test('listEntries 指定筆數上限時帶 maxRecords，且不篩選月份', async () => {
+  const fetch = fakeFetch([{ status: 200, body: { records: [] } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await airtable.listEntries({ limit: 10 });
+
+  const params = new URL(fetch.calls[0].url).searchParams;
+  assert.equal(params.get('maxRecords'), '10');
+  assert.equal(params.get('filterByFormula'), null);
+  assert.equal(params.get('sort[0][field]'), 'Date');
+});
+
 test('429 時拋出「太頻繁」錯誤', async () => {
   const fetch = fakeFetch([{ status: 429, body: { errors: [{ message: 'rate limited' }] } }]);
   const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });

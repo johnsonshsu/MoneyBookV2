@@ -1,5 +1,6 @@
-// 共用模組：導覽列、設定讀寫、Token 檢查、提示訊息、讀取中狀態
+// 共用模組：導覽列、設定讀寫、Token 檢查、提示訊息、讀取中狀態、金額與日期格式化
 import { createAirtable, AirtableError } from './airtable.js';
+import { INCOME } from './rules.js';
 
 // localStorage 鍵名（專案代號.項目）
 const TOKEN_KEY = 'MoneyBookV2.token';
@@ -186,6 +187,45 @@ export function showError(error) {
     alert.append(link);
   }
   container.replaceChildren(alert);
+}
+
+// zh-TW 的整數千分位格式；Intl 在 zh-TW 下的新台幣符號是「$」，所以自行加上「NT$」
+const amountFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 });
+const CURRENCY_PREFIX = 'NT$';
+
+// zh-TW 的日期格式，例如 2026/11/26
+const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+// zh-TW 的年月格式，例如 2026年11月
+const monthFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: 'long' });
+
+// 格式化金額，例如 NT$1,234；負數時前面加「−」
+export function formatAmount(amount) {
+  const sign = amount < 0 ? '−' : '';
+  return `${sign}${CURRENCY_PREFIX}${amountFormat.format(Math.abs(amount))}`;
+}
+
+// 格式化收支紀錄的金額：收入加「+」、支出加「−」
+export function formatEntryAmount(entry) {
+  const sign = entry.type === INCOME ? '+' : '−';
+  return `${sign}${formatAmount(entry.amount)}`;
+}
+
+// 收支紀錄金額的文字顏色：收入綠色、支出紅色（Bootstrap 類別）
+export function entryAmountClass(entry) {
+  return entry.type === INCOME ? 'text-success' : 'text-danger';
+}
+
+// 格式化 YYYY-MM-DD 日期；以當地時間解讀，避免時區造成前一天
+export function formatDate(date) {
+  const [year, month, day] = date.split('-').map(Number);
+  return dateFormat.format(new Date(year, month - 1, day));
+}
+
+// 格式化 YYYY-MM 月份，例如 2026年11月
+export function formatMonth(month) {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return monthFormat.format(new Date(year, monthNumber - 1, 1));
 }
 
 // 取得瀏覽器所在時區的今天日期（YYYY-MM-DD）

@@ -34,7 +34,10 @@ async function readErrorBody(response) {
 export function createAirtable({ token, baseId, fetch, logger = console }) {
   // 送出請求並解析 JSON；body 會轉成 JSON 送出
   async function request(path, { params, method = 'GET', body } = {}) {
-    const query = params ? params.toString() : '';
+    // 依 docs/Airtable.md，參數（含 filterByFormula 公式）一律以 encodeURIComponent 編碼
+    const query = params
+      ? [...params].map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&')
+      : '';
     const url = `${API_ROOT}/${baseId}/${path}${query ? `?${query}` : ''}`;
     const headers = { Authorization: `Bearer ${token}` };
     const options = { method, headers };
@@ -84,6 +87,20 @@ export function createAirtable({ token, baseId, fetch, logger = console }) {
     return records.map(toCategory);
   }
 
+  // 讀取收支紀錄，依發生日期、建立時間由新到舊
+  // month：只讀該月份（YYYY-MM）；limit：最多讀幾筆
+  async function listEntries({ month, limit } = {}) {
+    const params = new URLSearchParams();
+    if (month) params.set('filterByFormula', `DATETIME_FORMAT({Date}, 'YYYY-MM') = '${month}'`);
+    if (limit) params.set('maxRecords', String(limit));
+    params.set('sort[0][field]', 'Date');
+    params.set('sort[0][direction]', 'desc');
+    params.set('sort[1][field]', 'CreatedAt');
+    params.set('sort[1][direction]', 'desc');
+    const records = await listAll('Entries', params);
+    return records.map(toEntry);
+  }
+
   // 新增一筆收支紀錄，回傳 Airtable 建立後的收支紀錄
   async function createEntry(entry) {
     const body = await request('Entries', {
@@ -93,7 +110,7 @@ export function createAirtable({ token, baseId, fetch, logger = console }) {
     return toEntry(body.records[0]);
   }
 
-  return { listCategories, createEntry };
+  return { listCategories, listEntries, createEntry };
 }
 
 // 收支紀錄領域物件轉為 Airtable 欄位；Category 只送一個分類 ID，空的選填欄位不送

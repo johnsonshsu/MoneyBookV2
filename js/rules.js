@@ -60,6 +60,17 @@ export function changeEntryType(draft, type) {
   return { ...draft, type, categoryId: '', paymentMethod: '' };
 }
 
+// 彙總收支紀錄：收入合計、支出合計與結餘（收入 − 支出，可以是負數）
+export function summarize(entries) {
+  let income = 0;
+  let expense = 0;
+  for (const entry of entries) {
+    if (entry.type === INCOME) income += entry.amount;
+    else if (entry.type === EXPENSE) expense += entry.amount;
+  }
+  return { income, expense, balance: income - expense };
+}
+
 // 把已通過驗證的草稿轉為收支紀錄：金額轉成數字、只有支出保留付款方式、備註去除前後空白
 export function draftToEntry(draft) {
   return {

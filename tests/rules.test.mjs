@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  groupCategoriesByType, validateEntry, changeEntryType, categoryOptions, draftToEntry,
+  groupCategoriesByType, validateEntry, changeEntryType, categoryOptions, draftToEntry, summarize,
 } from '../js/rules.js';
 
 // 驗證收支紀錄時共用的分類與日期
@@ -178,4 +178,28 @@ test('validateEntry：金額可以是數字型別的正整數', () => {
   const errors = validateEntry(expenseDraft({ amount: 1200 }), { categories: CATEGORIES, today: TODAY });
 
   assert.deepEqual(errors, {});
+});
+
+test('summarize：計算收入合計、支出合計與結餘', () => {
+  const entries = [
+    { type: 'Income', amount: 50000 },
+    { type: 'Expense', amount: 150 },
+    { type: 'Expense', amount: 30 },
+    { type: 'Income', amount: 2000 },
+  ];
+
+  assert.deepEqual(summarize(entries), { income: 52000, expense: 180, balance: 51820 });
+});
+
+test('summarize：支出大於收入時結餘為負數', () => {
+  const entries = [
+    { type: 'Income', amount: 100 },
+    { type: 'Expense', amount: 350 },
+  ];
+
+  assert.deepEqual(summarize(entries), { income: 100, expense: 350, balance: -250 });
+});
+
+test('summarize：沒有任何收支紀錄時全部為 0', () => {
+  assert.deepEqual(summarize([]), { income: 0, expense: 0, balance: 0 });
 });
