@@ -28,7 +28,7 @@
 
 ### Issue tracker
 
-Issue 記錄在 GitHub Issues（johnsonshsu/MoneyBookV2），以 `gh` CLI 操作。See `docs/agents/issue-tracker.md`.
+Issue 以本機 Markdown 為準：ticket 放在 `.scratch/<feature>/issues/`，V2 的 spec 是 `docs/spec.md`；不使用 GitHub Issues 追蹤。See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

@@ -1,6 +1,6 @@
 # MoneyBookV2 個人收支管理網站 V2 規格
 
-> 本文件與 GitHub Issue johnsonshsu/MoneyBookV2#1 內容相同，以 issue 為準。
+> 本文件是 V2 規格的正本。實作 ticket 在 `.scratch/moneybook-v2/issues/`。GitHub Issue johnsonshsu/MoneyBookV2#1 只是舊副本，不再更新。
 
 ## Problem Statement
 
@@ -182,7 +182,7 @@
 
 ## Further Notes
 
-- 規格來源：`docs/PRD.md`（業務規則、頁面、資料結構）與 `GLOSSARY.md`（名詞）。兩者與本 issue 衝突時，以 PRD 為準並回報差異。
+- 規格來源：`docs/PRD.md`（業務規則、頁面、資料結構）與 `GLOSSARY.md`（名詞）。兩者與本規格衝突時，以 PRD 為準並回報差異。
 - 通用規範：`docs/Frontend.md`（畫面與程式寫法）、`docs/Airtable.md`（API 使用、錯誤處理、安全）、`docs/DEPLOY.md`（部署前檢查）。
 - 網站與程式碼是公開的：任何檔案都不可出現 Token 或 Base ID。
 - 本機預覽使用 `.claude/launch.json` 的 `web` 設定（http://localhost:3000），不可用 file:// 開啟。
