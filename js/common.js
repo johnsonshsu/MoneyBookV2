@@ -10,13 +10,28 @@ const FLASH_KEY = 'MoneyBookV2.flash';
 
 // 導覽列項目，順序依 PRD
 const NAV_ITEMS = [
-  { key: 'index', href: './index.html', label: '首頁' },
-  { key: 'entry', href: './entry.html', label: '記一筆' },
-  { key: 'list', href: './list.html', label: '月明細' },
-  { key: 'report', href: './report.html', label: '統計' },
-  { key: 'categories', href: './categories.html', label: '分類' },
-  { key: 'settings', href: './settings.html', label: '設定' },
+  { key: 'index', href: './index.html', label: '首頁', icon: 'house' },
+  { key: 'entry', href: './entry.html', label: '記一筆', icon: 'plus-circle' },
+  { key: 'list', href: './list.html', label: '月明細', icon: 'list-ul' },
+  { key: 'report', href: './report.html', label: '統計', icon: 'pie-chart' },
+  { key: 'categories', href: './categories.html', label: '分類', icon: 'tags' },
+  { key: 'settings', href: './settings.html', label: '設定', icon: 'gear' },
 ];
+
+// 主題選項；套用與儲存由 theme.js 處理
+const THEME_ITEMS = [
+  { value: 'light', label: '淺色', icon: 'sun' },
+  { value: 'dark', label: '深色', icon: 'moon-stars' },
+  { value: 'auto', label: '跟隨系統', icon: 'circle-half' },
+];
+
+// 建立裝飾用圖示（旁邊一定有文字，所以對螢幕閱讀器隱藏）
+export function createIcon(name) {
+  const icon = document.createElement('i');
+  icon.className = `bi bi-${name} me-1`;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
 
 // 讀取 Token 與 Base ID
 export function getSettings() {
@@ -116,7 +131,7 @@ function renderNavbar(activeKey) {
     const link = document.createElement('a');
     link.className = 'nav-link';
     link.href = item.href;
-    link.textContent = item.label;
+    link.append(createIcon(item.icon), item.label);
     if (item.key === activeKey) {
       link.classList.add('active');
       link.setAttribute('aria-current', 'page');
@@ -124,11 +139,70 @@ function renderNavbar(activeKey) {
     li.append(link);
     list.append(li);
   }
+  list.append(createThemeMenu());
   collapse.append(list);
 
   inner.append(brand, toggler, collapse);
   nav.append(inner);
-  container.replaceChildren(nav);
+  container.replaceChildren(createSkipLink(), nav);
+}
+
+// 「跳到主要內容」連結：平時隱藏，用鍵盤 Tab 聚焦時才顯示
+function createSkipLink() {
+  const main = document.querySelector('main');
+  if (!main) return '';
+  main.id = 'main-content';
+  main.tabIndex = -1;
+
+  const link = document.createElement('a');
+  link.className = 'visually-hidden-focusable btn btn-light m-2';
+  link.href = '#main-content';
+  link.textContent = '跳到主要內容';
+  return link;
+}
+
+// 導覽列的主題切換選單
+function createThemeMenu() {
+  const li = document.createElement('li');
+  li.className = 'nav-item dropdown';
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'nav-link dropdown-toggle';
+  button.setAttribute('data-bs-toggle', 'dropdown');
+  button.setAttribute('aria-expanded', 'false');
+  button.append(createIcon('circle-half'), '主題');
+
+  const menu = document.createElement('ul');
+  menu.className = 'dropdown-menu dropdown-menu-end';
+
+  const options = THEME_ITEMS.map((theme) => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'dropdown-item';
+    option.append(createIcon(theme.icon), theme.label);
+    option.addEventListener('click', () => {
+      window.moneyBookTheme.set(theme.value);
+      markSelected();
+    });
+    const item = document.createElement('li');
+    item.append(option);
+    menu.append(item);
+    return { option, value: theme.value };
+  });
+
+  // 標示目前選擇的主題
+  function markSelected() {
+    const current = window.moneyBookTheme.get();
+    for (const { option, value } of options) {
+      option.classList.toggle('active', value === current);
+      option.setAttribute('aria-pressed', String(value === current));
+    }
+  }
+  markSelected();
+
+  li.append(button, menu);
+  return li;
 }
 
 // 顯示 Toast 提示；variant 為 Bootstrap 顏色（success、danger 等）

@@ -10,6 +10,19 @@ const tokenInput = document.getElementById('token');
 const baseIdInput = document.getElementById('base-id');
 const clearModal = new window.bootstrap.Modal(document.getElementById('clear-modal'));
 
+const toggleTokenButton = document.getElementById('toggle-token-button');
+
+// 切換 Token 顯示或隱藏
+function setTokenVisible(visible) {
+  tokenInput.type = visible ? 'text' : 'password';
+  toggleTokenButton.setAttribute('aria-pressed', String(visible));
+  toggleTokenButton.querySelector('.bi').className = visible ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+toggleTokenButton.addEventListener('click', () => {
+  setTokenVisible(tokenInput.type === 'password');
+});
+
 // 帶入目前的設定（Token 欄位為 password，不顯示明碼）
 const current = getSettings();
 tokenInput.value = current.token;
@@ -54,6 +67,7 @@ document.getElementById('clear-button').addEventListener('click', () => {
 
 document.getElementById('confirm-clear-button').addEventListener('click', () => {
   clearSettings();
+  setTokenVisible(false);
   tokenInput.value = '';
   baseIdInput.value = '';
   setFieldError(tokenInput, '');

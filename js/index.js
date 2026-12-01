@@ -1,7 +1,7 @@
 // 首頁：本月收入、支出、結餘三張卡片，以及最近 10 筆收支紀錄
 import {
   initPage, getAirtable, setLoading, showError, todayString,
-  formatAmount, formatEntryAmount, entryAmountClass, formatDate, formatMonth,
+  formatAmount, formatEntryAmount, entryAmountClass, formatDate, formatMonth, createIcon,
 } from './common.js';
 import { summarize } from './rules.js';
 
@@ -49,7 +49,13 @@ function renderRecent(entries, categoryNames) {
   if (entries.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'list-group-item text-body-secondary';
-    empty.textContent = '尚無收支紀錄';
+    const message = document.createElement('div');
+    message.textContent = '尚無收支紀錄';
+    const addLink = document.createElement('a');
+    addLink.className = 'btn btn-primary mt-2';
+    addLink.href = './entry.html';
+    addLink.append(createIcon('plus-circle'), '記一筆');
+    empty.append(message, addLink);
     list.replaceChildren(empty);
     return;
   }
