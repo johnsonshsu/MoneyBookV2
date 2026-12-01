@@ -38,7 +38,11 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   const token = tokenInput.value.trim();
   const baseId = baseIdInput.value.trim();
-  if (!validate(token, baseId)) return;
+  if (!validate(token, baseId)) {
+    // 焦點移到第一個有錯誤的欄位
+    form.querySelector('.is-invalid')?.focus();
+    return;
+  }
 
   saveSettings({ token, baseId });
   showToast('設定已儲存');

@@ -99,6 +99,16 @@ function renderErrors(errors) {
   // 類型是一組單選鈕，錯誤訊息直接顯示在按鈕下方
   typeError.textContent = errors.type ?? '';
   typeError.classList.toggle('d-none', !errors.type);
+  for (const radio of form.querySelectorAll('input[name="type"]')) {
+    if (errors.type) radio.setAttribute('aria-describedby', typeError.id);
+    else radio.removeAttribute('aria-describedby');
+  }
+}
+
+// 驗證失敗時，把焦點移到畫面上第一個有錯誤的欄位（類型排在最前面）
+function focusFirstError(errors) {
+  const selector = errors.type ? 'input[name="type"]' : '.is-invalid';
+  form.querySelector(selector)?.focus();
 }
 
 // 新增時的預設草稿：發生日期為今天、類型為支出
@@ -145,7 +155,10 @@ async function handleSubmit(event) {
   const draft = readDraft();
   const errors = validateEntry(draft, { categories, today: todayString(), keepCategoryId: originalCategoryId() });
   renderErrors(errors);
-  if (Object.keys(errors).length > 0) return;
+  if (Object.keys(errors).length > 0) {
+    focusFirstError(errors);
+    return;
+  }
 
   saveButton.disabled = true;
   try {

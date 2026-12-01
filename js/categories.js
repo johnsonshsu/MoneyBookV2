@@ -15,8 +15,8 @@ function renderSection(title, categories) {
   const card = document.createElement('div');
   card.className = 'card';
 
-  const header = document.createElement('div');
-  header.className = 'card-header fw-bold';
+  const header = document.createElement('h2');
+  header.className = 'card-header fs-6 fw-bold lh-base mb-0';
   header.textContent = title;
   card.append(header);
 

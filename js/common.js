@@ -81,7 +81,8 @@ function renderNavbar(activeKey) {
   if (!container) return;
 
   const nav = document.createElement('nav');
-  nav.className = 'navbar navbar-expand-md navbar-dark bg-primary mb-3';
+  nav.className = 'navbar navbar-expand-md bg-primary mb-3';
+  nav.dataset.bsTheme = 'dark';
 
   const inner = document.createElement('div');
   inner.className = 'container';
@@ -253,10 +254,18 @@ export function todayString() {
 }
 
 // 在欄位下方顯示錯誤訊息；錯誤元素的 id 為「欄位 id-error」，message 為空字串時清除錯誤
+// 有錯誤時同步設定 aria-invalid 與 aria-describedby，讓螢幕閱讀器讀得到錯誤訊息
 export function setFieldError(input, message) {
   const errorElement = document.getElementById(`${input.id}-error`);
   if (errorElement) errorElement.textContent = message;
   input.classList.toggle('is-invalid', message !== '');
+  if (message !== '') {
+    input.setAttribute('aria-invalid', 'true');
+    if (errorElement) input.setAttribute('aria-describedby', errorElement.id);
+  } else {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  }
 }
 
 // 顯示或隱藏讀取中的 spinner
