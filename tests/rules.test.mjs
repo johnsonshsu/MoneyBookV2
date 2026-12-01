@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   groupCategoriesByType, validateEntry, changeEntryType, categoryOptions, draftToEntry, summarize,
+  entryToDraft, changedEntryFields,
 } from '../js/rules.js';
 
 // 驗證收支紀錄時共用的分類與日期
@@ -202,4 +203,78 @@ test('summarize：支出大於收入時結餘為負數', () => {
 
 test('summarize：沒有任何收支紀錄時全部為 0', () => {
   assert.deepEqual(summarize([]), { income: 0, expense: 0, balance: 0 });
+});
+
+test('categoryOptions：編輯時保留目前使用的已停用分類，並標示「（已停用）」', () => {
+  const categories = [
+    { id: 'food', name: '餐飲', type: 'Expense', sortOrder: 1, isActive: true },
+    { id: 'old', name: '舊分類', type: 'Expense', sortOrder: 2, isActive: false },
+    { id: 'gone', name: '另一個舊分類', type: 'Expense', sortOrder: 3, isActive: false },
+    { id: 'shop', name: '購物', type: 'Expense', sortOrder: 4, isActive: true },
+  ];
+
+  assert.deepEqual(categoryOptions(categories, 'Expense', 'old'), [
+    { id: 'food', label: '餐飲' },
+    { id: 'old', label: '舊分類（已停用）' },
+    { id: 'shop', label: '購物' },
+  ]);
+});
+
+test('validateEntry：新增時不可使用已停用的分類', () => {
+  const errors = validateEntry(expenseDraft({ categoryId: 'old' }), { categories: CATEGORIES, today: TODAY });
+
+  assert.deepEqual(errors, { categoryId: '這個分類已停用，請選擇其他分類' });
+});
+
+test('validateEntry：編輯時可以保留原本使用的已停用分類', () => {
+  const errors = validateEntry(expenseDraft({ categoryId: 'old' }), {
+    categories: CATEGORIES, today: TODAY, keepCategoryId: 'old',
+  });
+
+  assert.deepEqual(errors, {});
+});
+
+test('entryToDraft：收支紀錄轉為表單草稿，金額轉成文字、沒有付款方式時為空字串', () => {
+  const entry = {
+    id: 'recA', date: '2026-11-05', type: 'Income', amount: 50000, categoryId: 'salary',
+    paymentMethod: null, note: '十一月薪水', createdAt: '2026-11-05T01:00:00.000Z',
+  };
+
+  assert.deepEqual(entryToDraft(entry), {
+    date: '2026-11-05', type: 'Income', categoryId: 'salary', amount: '50000', paymentMethod: '', note: '十一月薪水',
+  });
+});
+
+test('changedEntryFields：只回傳與原本不同的欄位', () => {
+  const original = {
+    id: 'recA', date: '2026-11-26', type: 'Expense', amount: 30, categoryId: 'traffic',
+    paymentMethod: null, note: '測試資料', createdAt: '2026-11-26T07:55:07.000Z',
+  };
+  const updated = {
+    date: '2026-11-26', type: 'Expense', amount: 35, categoryId: 'traffic', paymentMethod: '悠遊卡', note: '測試資料',
+  };
+
+  assert.deepEqual(changedEntryFields(original, updated), { amount: 35, paymentMethod: '悠遊卡' });
+});
+
+test('changedEntryFields：支出改成收入時，類型、分類與被清空的付款方式都算變更', () => {
+  const original = {
+    id: 'recA', date: '2026-11-26', type: 'Expense', amount: 30, categoryId: 'traffic',
+    paymentMethod: '現金', note: '', createdAt: '2026-11-26T07:55:07.000Z',
+  };
+  const updated = {
+    date: '2026-11-26', type: 'Income', amount: 30, categoryId: 'salary', paymentMethod: null, note: '',
+  };
+
+  assert.deepEqual(changedEntryFields(original, updated), { type: 'Income', categoryId: 'salary', paymentMethod: null });
+});
+
+test('changedEntryFields：沒有任何變更時回傳空物件', () => {
+  const original = {
+    id: 'recA', date: '2026-11-26', type: 'Expense', amount: 30, categoryId: 'traffic',
+    paymentMethod: null, note: '', createdAt: '2026-11-26T07:55:07.000Z',
+  };
+  const { id, createdAt, ...same } = original;
+
+  assert.deepEqual(changedEntryFields(original, same), {});
 });

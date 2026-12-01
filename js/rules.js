@@ -18,7 +18,8 @@ export function groupCategoriesByType(categories) {
 
 // 驗證收支紀錄草稿；回傳 { 欄位名稱: 錯誤訊息 }，沒有錯誤時為空物件
 // today 為 YYYY-MM-DD，由呼叫端傳入
-export function validateEntry(draft, { categories, today }) {
+// keepCategoryId：編輯時原本使用的分類，即使已停用也允許保留
+export function validateEntry(draft, { categories, today, keepCategoryId = '' }) {
   const errors = {};
 
   // 日期皆為 YYYY-MM-DD，可直接以字串比較先後
@@ -33,6 +34,7 @@ export function validateEntry(draft, { categories, today }) {
     const category = categories.find((c) => c.id === draft.categoryId);
     if (!category) errors.categoryId = '找不到這個分類';
     else if (!errors.type && category.type !== draft.type) errors.categoryId = '分類與類型不符';
+    else if (!category.isActive && category.id !== keepCategoryId) errors.categoryId = '這個分類已停用，請選擇其他分類';
   }
 
   if (draft.paymentMethod) {
@@ -48,10 +50,11 @@ export function validateEntry(draft, { categories, today }) {
 }
 
 // 分類下拉選單選項：該類型、啟用中的分類，保留傳入的排序（由 Airtable 依 SortOrder 排好）
-export function categoryOptions(categories, type) {
+// keepCategoryId：編輯時目前使用的分類；即使已停用也保留，並標示「（已停用）」
+export function categoryOptions(categories, type, keepCategoryId = '') {
   return categories
-    .filter((c) => c.type === type && c.isActive)
-    .map((c) => ({ id: c.id, label: c.name }));
+    .filter((c) => c.type === type && (c.isActive || c.id === keepCategoryId))
+    .map((c) => ({ id: c.id, label: c.isActive ? c.name : `${c.name}（已停用）` }));
 }
 
 // 改變收支紀錄草稿的類型：類型不同時清空分類與付款方式，回傳新的草稿
@@ -81,6 +84,35 @@ export function draftToEntry(draft) {
     paymentMethod: draft.type === EXPENSE && draft.paymentMethod ? draft.paymentMethod : null,
     note: String(draft.note ?? '').trim(),
   };
+}
+
+// 把收支紀錄轉為表單草稿（編輯時使用）：金額轉成文字、沒有付款方式時為空字串
+export function entryToDraft(entry) {
+  return {
+    date: entry.date,
+    type: entry.type,
+    categoryId: entry.categoryId,
+    amount: String(entry.amount),
+    paymentMethod: entry.paymentMethod ?? '',
+    note: entry.note ?? '',
+  };
+}
+
+// 收支紀錄可以修改的欄位
+const EDITABLE_FIELDS = ['date', 'type', 'amount', 'categoryId', 'paymentMethod', 'note'];
+
+// 找出更新後與原本不同的欄位，回傳只含這些欄位的物件（更新時只送出有變更的欄位）
+export function changedEntryFields(original, updated) {
+  const changes = {};
+  for (const field of EDITABLE_FIELDS) {
+    if (emptyAsNull(original[field]) !== emptyAsNull(updated[field])) changes[field] = updated[field];
+  }
+  return changes;
+}
+
+// 付款方式與備註的「沒有值」（空字串、undefined、null）統一視為 null，方便比較
+function emptyAsNull(value) {
+  return value === '' || value === undefined ? null : value;
 }
 
 // 把金額文字轉成正整數；不是大於 0 的整數時回傳 null

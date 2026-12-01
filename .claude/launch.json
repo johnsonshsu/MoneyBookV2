@@ -8,9 +8,11 @@
                 "--yes",
                 "serve",
                 "-l",
-                "3000"
+                "3001",
+                "-c",
+                ".claude/serve.json"
             ],
-            "port": 3000
+            "port": 3001
         }
     ]
 }

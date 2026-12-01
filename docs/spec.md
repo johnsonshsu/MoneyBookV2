@@ -107,7 +107,8 @@
   - 讀取時自動依 `offset` 讀完所有分頁；寫入超過 10 筆時自動分批
   - 篩選用 `filterByFormula`（先 `encodeURIComponent`），依月份篩選用 `DATETIME_FORMAT({Date}, 'YYYY-MM')`；近 6 個月用日期區間公式一次讀回
   - 排序交給 Airtable 的 `sort` 參數：`Date` 由新到舊，再依 `CreatedAt` 由新到舊
-  - 把 HTTP 錯誤對應為具名錯誤類型：429 → 太頻繁、401/403 → Token 無效、422 → 資料格式錯誤（Airtable 訊息輸出到 console）、其他 → 一般錯誤。錯誤物件與訊息中不可含 Token
+  - 把 HTTP 錯誤對應為具名錯誤類型：429 → 太頻繁、401/403 → Token 無效、404 → 找不到、422 → 資料格式錯誤（Airtable 訊息輸出到 console）、無法連線 → 網路錯誤、其他 → 一般錯誤。錯誤物件、訊息與 console 輸出中都不可含 Token
+  - 例外：讀取單筆收支紀錄（getEntry）時，403 `INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND` 視為找不到。Airtable 對格式正確但不存在的記錄 ID 回傳這個錯誤（2026-12-01 實測），而且編輯頁讀取單筆前已成功讀過分類，Token 本身可用。更新、刪除時的 403 仍視為 Token 無效，因為較可能是唯讀 Token
   - 不使用 `typecast`
   - **不直接讀 localStorage，也不直接綁死全域 `fetch`**：Token、Base ID 與 fetch 實作由呼叫端提供（或透過可替換的設定來源），讓 Node 測試可以注入假的 fetch 與設定
 - **收支規則模組（純函式）**：不碰 DOM、不碰網路、不讀系統時間（「今天」由呼叫端傳入）。包含：
@@ -161,7 +162,7 @@
   - 分批：超過 10 筆的寫入被拆成多個請求
   - 請求內容：URL、`filterByFormula` 有編碼、`sort` 參數、Authorization 標頭、不送 `typecast`
   - 領域物件與 Airtable 欄位的雙向轉換（Category 只取／只送一個 ID、收入不送 PaymentMethod）
-  - 錯誤對應：429、401、403、422、其他狀態碼，且錯誤內容不含 Token
+  - 錯誤對應：429、401、403、404、422、無法連線、其他狀態碼，以及讀取單筆時 403 視為找不到的例外，且錯誤內容不含 Token
 - **畫面不寫自動測試**：每頁完成後，依 CLAUDE.md 在 Claude Desktop 的 Browser 面板（http://localhost）實際操作驗證，包含手機尺寸。
 - **既有測試慣例**：目前 repo 沒有任何測試，這是第一批；建議依 `tdd` skill 以紅綠重構進行。
 

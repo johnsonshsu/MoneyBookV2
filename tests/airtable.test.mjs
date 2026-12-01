@@ -206,6 +206,124 @@ test('listEntries 指定筆數上限時帶 maxRecords，且不篩選月份', asy
   assert.equal(params.get('sort[0][field]'), 'Date');
 });
 
+test('getEntry 以記錄 ID 讀取一筆收支紀錄', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        id: 'recA', createdTime: '2026-11-26T07:55:07.000Z',
+        fields: { Date: '2026-11-26', Type: 'Expense', Amount: 30, Category: ['recTraffic'], Note: '測試資料', CreatedAt: '2026-11-26T07:55:07.000Z' },
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const entry = await airtable.getEntry('recA');
+
+  assert.equal(fetch.calls[0].url, `https://api.airtable.com/v0/${BASE_ID}/Entries/recA`);
+  assert.equal(fetch.calls[0].options.method, 'GET');
+  assert.deepEqual(entry, {
+    id: 'recA', date: '2026-11-26', type: 'Expense', amount: 30, categoryId: 'recTraffic',
+    paymentMethod: null, note: '測試資料', createdAt: '2026-11-26T07:55:07.000Z',
+  });
+});
+
+test('getEntry 找不到收支紀錄（404）時拋出「找不到」錯誤', async () => {
+  const fetch = fakeFetch([{ status: 404, body: { error: { type: 'NOT_FOUND' } } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await assert.rejects(airtable.getEntry('recMissing'), (error) => {
+    assert.equal(error.kind, 'notFound');
+    assert.equal(error.message, '找不到這筆收支紀錄');
+    return true;
+  });
+});
+
+test('updateEntry 以 PATCH 只送出有變更的欄位，清空的付款方式與備註送 null，且不使用 typecast', async () => {
+  const fetch = fakeFetch([
+    {
+      status: 200,
+      body: {
+        id: 'recA', createdTime: '2026-11-26T07:55:07.000Z',
+        fields: { Date: '2026-11-26', Type: 'Income', Amount: 35, Category: ['recSalary'], CreatedAt: '2026-11-26T07:55:07.000Z' },
+      },
+    },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  const updated = await airtable.updateEntry('recA', {
+    type: 'Income', amount: 35, categoryId: 'recSalary', paymentMethod: null, note: '',
+  });
+
+  const call = fetch.calls[0];
+  assert.equal(call.url, `https://api.airtable.com/v0/${BASE_ID}/Entries/recA`);
+  assert.equal(call.options.method, 'PATCH');
+  assert.deepEqual(JSON.parse(call.options.body), {
+    fields: { Type: 'Income', Amount: 35, Category: ['recSalary'], PaymentMethod: null, Note: null },
+  });
+  assert.equal(updated.type, 'Income');
+  assert.equal(updated.amount, 35);
+});
+
+test('updateEntry 只改日期時只送 Date', async () => {
+  const fetch = fakeFetch([
+    { status: 200, body: { id: 'recA', createdTime: '2026-11-26T00:00:00.000Z', fields: { Date: '2026-11-20' } } },
+  ]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await airtable.updateEntry('recA', { date: '2026-11-20' });
+
+  assert.deepEqual(JSON.parse(fetch.calls[0].options.body), { fields: { Date: '2026-11-20' } });
+});
+
+test('deleteEntry 以 DELETE 刪除指定的收支紀錄', async () => {
+  const fetch = fakeFetch([{ status: 200, body: { id: 'recA', deleted: true } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await airtable.deleteEntry('recA');
+
+  assert.equal(fetch.calls[0].url, `https://api.airtable.com/v0/${BASE_ID}/Entries/recA`);
+  assert.equal(fetch.calls[0].options.method, 'DELETE');
+  assert.equal(fetch.calls[0].options.body, undefined);
+});
+
+// Airtable 對「格式正確但不存在」的記錄 ID 回傳 403 INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND（2026-12-01 實測）
+test('getEntry 遇到 403 INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND 時視為找不到收支紀錄', async () => {
+  const fetch = fakeFetch([{ status: 403, body: { error: { type: 'INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND' } } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await assert.rejects(airtable.getEntry('recDeleted0000000'), (error) => {
+    assert.equal(error.kind, 'notFound');
+    assert.equal(error.message, '找不到這筆收支紀錄');
+    return true;
+  });
+});
+
+test('updateEntry、deleteEntry 遇到 403 時仍視為 Token 無效（可能是唯讀 Token）', async () => {
+  for (const call of [
+    (airtable) => airtable.updateEntry('recA', { amount: 1 }),
+    (airtable) => airtable.deleteEntry('recA'),
+  ]) {
+    const fetch = fakeFetch([{ status: 403, body: { error: { type: 'INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND' } } }]);
+    const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+    await assert.rejects(call(airtable), (error) => {
+      assert.equal(error.kind, 'auth');
+      return true;
+    });
+  }
+});
+
+test('讀取整張資料表時，403 仍視為 Token 無效', async () => {
+  const fetch = fakeFetch([{ status: 403, body: { error: { type: 'INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND' } } }]);
+  const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });
+
+  await assert.rejects(airtable.listCategories(), (error) => {
+    assert.equal(error.kind, 'auth');
+    return true;
+  });
+});
+
 test('429 時拋出「太頻繁」錯誤', async () => {
   const fetch = fakeFetch([{ status: 429, body: { errors: [{ message: 'rate limited' }] } }]);
   const airtable = createAirtable({ token: TOKEN, baseId: BASE_ID, fetch });

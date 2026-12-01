@@ -5,6 +5,8 @@ import { INCOME } from './rules.js';
 // localStorage 鍵名（專案代號.項目）
 const TOKEN_KEY = 'MoneyBookV2.token';
 const BASE_ID_KEY = 'MoneyBookV2.baseId';
+// 換頁後要顯示的提示訊息（sessionStorage）
+const FLASH_KEY = 'MoneyBookV2.flash';
 
 // 導覽列項目，順序依 PRD
 const NAV_ITEMS = [
@@ -56,7 +58,21 @@ export function initPage(pageKey, { requireSettings = true } = {}) {
     return false;
   }
   renderNavbar(pageKey);
+  showFlash();
   return true;
+}
+
+// 設定換頁後要顯示的提示，例如刪除後回到首頁時顯示「已刪除」
+export function setFlash(message) {
+  sessionStorage.setItem(FLASH_KEY, message);
+}
+
+// 顯示並清除換頁前設定的提示
+function showFlash() {
+  const message = sessionStorage.getItem(FLASH_KEY);
+  if (!message) return;
+  sessionStorage.removeItem(FLASH_KEY);
+  showToast(message);
 }
 
 // 畫出導覽列
