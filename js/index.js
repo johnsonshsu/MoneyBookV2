@@ -36,7 +36,7 @@ function renderEntry(entry, categoryNames) {
   info.append(category, meta);
 
   const amount = document.createElement('div');
-  amount.className = `fw-bold text-nowrap ${entryAmountClass(entry)}`;
+  amount.className = `fw-bold text-nowrap amount ${entryAmountClass(entry)}`;
   amount.textContent = formatEntryAmount(entry);
 
   item.append(info, amount);
