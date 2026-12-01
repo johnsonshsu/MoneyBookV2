@@ -28,7 +28,8 @@ function renderEntry(entry, categoryNames) {
   const info = document.createElement('div');
   info.className = 'text-truncate';
   const category = document.createElement('div');
-  category.className = 'fw-semibold';
+  // 分類名稱與金額同色：收入綠色、支出紅色
+  category.className = `fw-semibold ${entryAmountClass(entry)}`;
   category.textContent = categoryNames.get(entry.categoryId) ?? '（未知分類）';
   const meta = document.createElement('div');
   meta.className = 'small text-body-secondary text-truncate';
