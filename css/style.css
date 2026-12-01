@@ -1,6 +1,332 @@
 /* 共用樣式：以 Bootstrap 為主，只放少量補充 */
 
+/* 語意顏色變數，色碼定義見 docs/PRD.md「視覺樣式」 */
+:root {
+  --mb-primary: #1e40af;
+  --mb-primary-rgb: 30, 64, 175;
+  --mb-primary-hover: #1b3a9d;
+  --mb-primary-active: #18338c;
+  --mb-income: #146c43;
+  --mb-income-rgb: 20, 108, 67;
+  --mb-expense: #b02a37;
+  --mb-expense-rgb: 176, 42, 55;
+  --mb-expense-hover: #96242f;
+  --mb-bg: #f8fafc;
+  --mb-surface: #ffffff;
+  --mb-border: #e2e8f0;
+  /* 收入、支出色塊上的文字色 */
+  --mb-on-status: #ffffff;
+  /* 連結與焦點外框 */
+  --mb-accent: var(--mb-primary);
+  --mb-accent-rgb: var(--mb-primary-rgb);
+
+  --bs-body-font-family: "Noto Sans TC", system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+
+  /* 讓 Bootstrap 的工具類別（bg-primary、text-success、text-danger 等）使用同一組顏色 */
+  --bs-primary: var(--mb-primary);
+  --bs-primary-rgb: var(--mb-primary-rgb);
+  --bs-success: var(--mb-income);
+  --bs-success-rgb: var(--mb-income-rgb);
+  --bs-danger: var(--mb-expense);
+  --bs-danger-rgb: var(--mb-expense-rgb);
+  --bs-link-color: var(--mb-primary);
+  --bs-link-color-rgb: var(--mb-primary-rgb);
+  --bs-link-hover-color: var(--mb-primary-active);
+  --bs-link-hover-color-rgb: 24, 51, 140;
+  --bs-focus-ring-color: rgba(var(--mb-primary-rgb), 0.25);
+}
+
+/* 深色模式；限定 html，不影響本身固定使用深色元件樣式的導覽列 */
+html[data-bs-theme="dark"] {
+  --mb-income: #4ade80;
+  --mb-income-rgb: 74, 222, 128;
+  --mb-expense: #f87171;
+  --mb-expense-rgb: 248, 113, 113;
+  --mb-expense-hover: #fca5a5;
+  --mb-bg: #0f172a;
+  --mb-surface: #1e293b;
+  --mb-border: #334155;
+  --mb-on-status: #0f172a;
+  --mb-accent: #93c5fd;
+  --mb-accent-rgb: 147, 197, 253;
+
+  --bs-body-bg: var(--mb-surface);
+  --bs-body-bg-rgb: 30, 41, 59;
+  --bs-tertiary-bg: #273449;
+  --bs-border-color: #475569;
+  --bs-link-color: var(--mb-accent);
+  --bs-link-color-rgb: var(--mb-accent-rgb);
+  --bs-link-hover-color: #bfdbfe;
+  --bs-link-hover-color-rgb: 191, 219, 254;
+  --bs-focus-ring-color: rgba(var(--mb-accent-rgb), 0.35);
+}
+
+/* 頁面背景與卡片層次；不改 --bs-body-bg，卡片、清單、輸入框才能維持白色 */
+body {
+  background-color: var(--mb-bg);
+}
+
+.card {
+  --bs-card-bg: var(--mb-surface);
+  --bs-card-border-color: var(--mb-border);
+}
+
+.list-group {
+  --bs-list-group-bg: var(--mb-surface);
+  --bs-list-group-border-color: var(--mb-border);
+}
+
 /* 底部留白，避免 Toast 遮住最後一行內容 */
 main {
   padding-bottom: 4rem;
+}
+
+/* Bootstrap CDN 版的元件顏色是寫死的，需逐一覆寫元件變數 */
+.btn-primary {
+  --bs-btn-bg: var(--mb-primary);
+  --bs-btn-border-color: var(--mb-primary);
+  --bs-btn-hover-bg: var(--mb-primary-hover);
+  --bs-btn-hover-border-color: var(--mb-primary-active);
+  --bs-btn-focus-shadow-rgb: var(--mb-primary-rgb);
+  --bs-btn-active-bg: var(--mb-primary-active);
+  --bs-btn-active-border-color: var(--mb-primary-active);
+  --bs-btn-disabled-bg: var(--mb-primary);
+  --bs-btn-disabled-border-color: var(--mb-primary);
+}
+
+.btn-outline-success {
+  --bs-btn-color: var(--mb-income);
+  --bs-btn-border-color: var(--mb-income);
+  --bs-btn-hover-bg: var(--mb-income);
+  --bs-btn-hover-border-color: var(--mb-income);
+  --bs-btn-focus-shadow-rgb: var(--mb-income-rgb);
+  --bs-btn-active-bg: var(--mb-income);
+  --bs-btn-active-border-color: var(--mb-income);
+  --bs-btn-disabled-color: var(--mb-income);
+  --bs-btn-disabled-border-color: var(--mb-income);
+  --bs-btn-hover-color: var(--mb-on-status);
+  --bs-btn-active-color: var(--mb-on-status);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--mb-expense);
+  --bs-btn-border-color: var(--mb-expense);
+  --bs-btn-hover-bg: var(--mb-expense);
+  --bs-btn-hover-border-color: var(--mb-expense);
+  --bs-btn-focus-shadow-rgb: var(--mb-expense-rgb);
+  --bs-btn-active-bg: var(--mb-expense);
+  --bs-btn-active-border-color: var(--mb-expense);
+  --bs-btn-disabled-color: var(--mb-expense);
+  --bs-btn-disabled-border-color: var(--mb-expense);
+  --bs-btn-hover-color: var(--mb-on-status);
+  --bs-btn-active-color: var(--mb-on-status);
+}
+
+.btn-danger {
+  --bs-btn-bg: var(--mb-expense);
+  --bs-btn-border-color: var(--mb-expense);
+  --bs-btn-hover-bg: var(--mb-expense-hover);
+  --bs-btn-hover-border-color: var(--mb-expense-hover);
+  --bs-btn-focus-shadow-rgb: var(--mb-expense-rgb);
+  --bs-btn-active-bg: var(--mb-expense-hover);
+  --bs-btn-active-border-color: var(--mb-expense-hover);
+  --bs-btn-disabled-bg: var(--mb-expense);
+  --bs-btn-disabled-border-color: var(--mb-expense);
+  --bs-btn-color: var(--mb-on-status);
+  --bs-btn-hover-color: var(--mb-on-status);
+  --bs-btn-active-color: var(--mb-on-status);
+  --bs-btn-disabled-color: var(--mb-on-status);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--mb-accent);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+/* 驗證錯誤的欄位在取得焦點時仍顯示紅色 */
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--mb-expense);
+}
+
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+  border-color: var(--mb-expense);
+  box-shadow: 0 0 0 0.25rem rgba(var(--mb-expense-rgb), 0.25);
+}
+
+.invalid-feedback {
+  color: var(--mb-expense);
+}
+
+.btn-close {
+  --bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+/* 導覽列：未選取連結與漢堡圖示改為 85% 白，目前頁面以純白加粗標示 */
+.navbar[data-bs-theme="dark"] {
+  --bs-navbar-color: rgba(255, 255, 255, 0.85);
+  --bs-navbar-hover-color: #fff;
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+.navbar .nav-link.active {
+  font-weight: 600;
+}
+
+/* 色塊底的 Toast 文字色跟著主題調整 */
+.text-bg-success,
+.text-bg-danger {
+  color: var(--mb-on-status) !important;
+}
+
+[data-bs-theme="dark"] .text-bg-success .btn-close-white,
+[data-bs-theme="dark"] .text-bg-danger .btn-close-white {
+  filter: none;
+}
+
+/* 深色背景上的 spinner 與外框主色按鈕改用較亮的顏色 */
+html[data-bs-theme="dark"] .spinner-border.text-primary {
+  color: var(--mb-accent) !important;
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-bg: var(--mb-primary);
+}
+
+/* 圖示的垂直對齊 */
+.bi {
+  vertical-align: -0.125em;
+}
+
+/* 金額：數字等寬，位數才能上下對齊 */
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-body .amount {
+  text-align: end;
+}
+
+/* Soft UI Evolution：圓角、柔和雙層陰影與過場 */
+:root {
+  --mb-radius-lg: 0.75rem;
+  --mb-radius: 0.5rem;
+  --mb-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --mb-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.08), 0 8px 20px rgba(15, 23, 42, 0.12);
+  --mb-shadow-modal: 0 4px 8px rgba(15, 23, 42, 0.12), 0 16px 40px rgba(15, 23, 42, 0.2);
+  --mb-transition: 200ms ease;
+}
+
+/* 深色背景上陰影不明顯，改靠底色深淺區分層次 */
+html[data-bs-theme="dark"] {
+  --mb-shadow: none;
+  --mb-shadow-hover: none;
+  --mb-shadow-modal: none;
+}
+
+.card {
+  --bs-card-border-radius: var(--mb-radius-lg);
+  --bs-card-inner-border-radius: calc(var(--mb-radius-lg) - 1px);
+  --bs-card-spacer-x: 1.25rem;
+  --bs-card-spacer-y: 1.25rem;
+  box-shadow: var(--mb-shadow);
+}
+
+.list-group {
+  --bs-list-group-border-radius: var(--mb-radius-lg);
+  --bs-list-group-item-padding-y: 0.75rem;
+}
+
+/* 卡片內的清單沿用卡片的陰影 */
+.list-group:not(.list-group-flush) {
+  box-shadow: var(--mb-shadow);
+}
+
+.modal {
+  --bs-modal-border-radius: var(--mb-radius-lg);
+  --bs-modal-inner-border-radius: calc(var(--mb-radius-lg) - 1px);
+}
+
+.modal-content {
+  box-shadow: var(--mb-shadow-modal);
+}
+
+.btn {
+  --bs-btn-border-radius: var(--mb-radius);
+}
+
+.form-control,
+.form-select {
+  border-radius: var(--mb-radius);
+}
+
+.btn,
+.list-group-item-action {
+  transition: color var(--mb-transition), background-color var(--mb-transition),
+    border-color var(--mb-transition), box-shadow var(--mb-transition);
+}
+
+/* 排除鍵盤焦點，避免陰影蓋掉焦點外框 */
+.btn-primary:hover:not(:focus-visible),
+.btn-danger:hover:not(:focus-visible) {
+  box-shadow: var(--mb-shadow-hover);
+}
+
+.btn-primary:active:not(:focus-visible),
+.btn-danger:active:not(:focus-visible) {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .list-group-item-action,
+  .form-control,
+  .form-select {
+    transition: none;
+  }
+}
+
+/* 手機尺寸：主要操作元件至少 44px 高 */
+@media (max-width: 767.98px) {
+  .btn {
+    --bs-btn-padding-y: 0.5625rem;
+  }
+
+  .form-control,
+  .form-select {
+    min-height: 44px;
+    padding-top: 0.5625rem;
+    padding-bottom: 0.5625rem;
+  }
+
+  .navbar-nav .nav-link {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  .navbar-nav button.nav-link {
+    width: 100%;
+    text-align: start;
+  }
+
+  .dropdown-item {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  #toggle-token-button {
+    min-width: 44px;
+  }
+
+  .navbar-toggler {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* 關閉鈕圖示維持 1em，只擴大可點範圍 */
+  .modal-header .btn-close {
+    padding: 0.875rem;
+  }
 }

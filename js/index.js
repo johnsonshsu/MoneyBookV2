@@ -1,7 +1,7 @@
 // 首頁：本月收入、支出、結餘三張卡片，以及最近 10 筆收支紀錄
 import {
   initPage, getAirtable, setLoading, showError, todayString,
-  formatAmount, formatEntryAmount, entryAmountClass, formatDate, formatMonth,
+  formatAmount, formatEntryAmount, entryAmountClass, formatDate, formatMonth, createIcon,
 } from './common.js';
 import { summarize } from './rules.js';
 
@@ -28,7 +28,8 @@ function renderEntry(entry, categoryNames) {
   const info = document.createElement('div');
   info.className = 'text-truncate';
   const category = document.createElement('div');
-  category.className = 'fw-semibold';
+  // 分類名稱與金額同色：收入綠色、支出紅色
+  category.className = `fw-semibold ${entryAmountClass(entry)}`;
   category.textContent = categoryNames.get(entry.categoryId) ?? '（未知分類）';
   const meta = document.createElement('div');
   meta.className = 'small text-body-secondary text-truncate';
@@ -36,7 +37,7 @@ function renderEntry(entry, categoryNames) {
   info.append(category, meta);
 
   const amount = document.createElement('div');
-  amount.className = `fw-bold text-nowrap ${entryAmountClass(entry)}`;
+  amount.className = `fw-bold text-nowrap amount ${entryAmountClass(entry)}`;
   amount.textContent = formatEntryAmount(entry);
 
   item.append(info, amount);
@@ -49,7 +50,13 @@ function renderRecent(entries, categoryNames) {
   if (entries.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'list-group-item text-body-secondary';
-    empty.textContent = '尚無收支紀錄';
+    const message = document.createElement('div');
+    message.textContent = '尚無收支紀錄';
+    const addLink = document.createElement('a');
+    addLink.className = 'btn btn-primary mt-2';
+    addLink.href = './entry.html';
+    addLink.append(createIcon('plus-circle'), '記一筆');
+    empty.append(message, addLink);
     list.replaceChildren(empty);
     return;
   }
