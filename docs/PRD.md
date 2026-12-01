@@ -25,6 +25,9 @@
 - 多幣別
 - 從 V1（MoneyBook）搬移收支紀錄；只沿用 V1 的分類清單作為初始分類
 
+## Matt Pocock Skills 設定
+每次完成一次 implement 要修改票券工作項目進度及進行 commit
+
 ## 名詞
 名詞定義見根目錄的 `GLOSSARY.md`，畫面文字與程式命名一律依照它。
 
