@@ -17,7 +17,7 @@
 - [x] 網址中的收支紀錄不存在時，顯示清楚的錯誤提示
 - [x] Airtable 存取模組提供 `getEntry`、`updateEntry`、`deleteEntry`
 - [x] `node --test` 涵蓋：編輯時下拉選項保留並標示已停用分類、`updateEntry` 只送變更欄位、`deleteEntry` 的請求、找不到紀錄時的錯誤
-- [ ] 在 Browser 面板驗證：修改後 Airtable 資料正確、改類型時欄位清空、刪除確認與刪除結果正確（只用自己新增的測試資料，不刪除既有資料）（使用者未同意修改或刪除 Airtable 真實資料，寫入改以替換 fetch 攔截驗證請求內容；尚未實際寫入 Airtable 驗證）
+- [x] 在 Browser 面板驗證：修改後 Airtable 資料正確、改類型時欄位清空、刪除確認與刪除結果正確（只用自己新增的測試資料，不刪除既有資料）
 
 ## Comments
 
@@ -31,7 +31,7 @@
   - 不存在的 ID 顯示「找不到這筆收支紀錄」，表單不顯示
   - 以替換分類回應驗證「交通（已停用）」的選單標示
   - 事後確認 Airtable 的 3 筆收支紀錄與 12 個分類皆未被改動
-- 尚未驗證：實際寫入 Airtable 的更新與刪除結果（需使用者同意使用測試資料）
+- 實際寫入 Airtable 的驗證：當時尚未進行，見下方 2026-12-01 補充驗證
 - 實作時發現：
   - 本機 `npx serve` 的 clean URL 轉址會丟掉 `?id=` 參數；經使用者同意新增 `.claude/serve.json`（關閉 cleanUrls、`/` 改寫到 index.html、關閉目錄清單），`.claude/launch.json` 改用該設定，並改用 3001 埠避開瀏覽器快取的 301 轉址
   - Airtable 對格式正確但不存在的記錄 ID 回傳 403 `INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND`（不是 404）；讀取單筆時改視為找不到，並寫入 `docs/spec.md`
@@ -41,3 +41,9 @@
   - `docs/spec.md` 的錯誤對應補上 404、網路錯誤與上述例外
   - 抽出 `entryPath`、`deleteModal`、`emptyAsNull`，entry.js 的 `keepCategoryId()` 改名為 `originalCategoryId()`
 - 保留未改：欄位對應分散在 airtable.js 與 rules.js 共六處，之後新增欄位時再考慮合併為一張對照表
+
+### 2026-12-01 補充驗證：實際寫入 Airtable（經使用者同意）
+- 以記一筆頁新增一筆測試資料：支出、其他、99、備註「待刪除測試」（`recRMVz8265M8P2wk`）
+- 編輯為金額 120、付款方式現金並存檔 → Airtable 中為 120、現金
+- 改成收入並選收入的「其他」存檔 → Airtable 中類型為 Income、分類為收入的「其他」、付款方式已清空
+- 以刪除按鈕與 Modal 確認刪除 → 回到首頁顯示「已刪除收支紀錄」；Airtable 中已無這筆，原本 3 筆測試資料未受影響
